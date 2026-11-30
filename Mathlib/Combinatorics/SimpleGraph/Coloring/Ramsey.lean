@@ -60,3 +60,56 @@ theorem ramseyProperty_symm (r s n : ℕ) :
       (l.compRight (Equiv.swap (0 : Fin 2) 1))
     rw [labelGraph_swap_zero, labelGraph_swap_one] at h'
     exact Or.symm h'
+
+
+
+theorem ramseyNumber_is_first_ramseyProperty {r s n : ℕ} (hn : 0 < n)
+    (not_ramsey_prev : ¬ ramseyProperty r s (n - 1)) (ramsey_cur : ramseyProperty r s n) :
+    ramseyNumber r s = n := by
+  classical
+  unfold ramseyNumber
+  rw[Nat.find_eq_iff]
+  constructor
+  · assumption
+  · intro m hm
+    by_contra ramsey_m
+    rw [Nat.lt_iff_le_pred hn] at hm
+    have ramsey_prev : ramseyProperty r s (n-1) := by
+      apply ramsey_prop_inductivity r s m (n-1) ramsey_m hm
+    contradiction
+
+theorem ramseyNumber_0 {s : ℕ} : ramseyNumber 0 s = 0 := by
+  classical
+  unfold ramseyNumber
+  rw[Nat.find_eq_iff]
+  simp only [ramseyProperty, not_lt_zero, IsEmpty.forall_iff, implies_true, and_true, ge_iff_le,
+    zero_le, Fin.isValue, SimpleGraph.not_cliqueFree_zero, not_false_eq_true, true_or, implies_true]
+
+theorem ramseyNumber_1 {s : ℕ} (hs : 0 < s) : ramseyNumber 1 s = 1 := by
+  classical
+  unfold ramseyNumber
+  rw[Nat.find_eq_iff]
+  simp only [Order.lt_one_iff, forall_eq]
+  constructor
+  · unfold ramseyProperty
+    intro m hm l
+    left
+    simp only [Fin.isValue, SimpleGraph.cliqueFree_one, not_isEmpty_iff]
+    rwa [← Fin.pos_iff_nonempty]
+  · unfold ramseyProperty
+    push Not
+    use 0
+    constructor
+    · rfl
+    · simp only [Fin.isValue, SimpleGraph.cliqueFree_one, exists_and_left]
+      constructor
+      · exact Fin.isEmpty
+      · use (⊥ : SimpleGraph (Fin 0)).toTopEdgeLabeling
+        intro t ht
+        simp only [Fin.isValue, SimpleGraph.toTopEdgeLabeling_labelGraph,
+          SimpleGraph.isNClique_bot_iff] at ht
+        obtain ⟨_, ht_card⟩  := ht
+        have h2 : t = ∅ := Finset.eq_empty_of_isEmpty t
+        rw[h2] at ht_card
+        simp at ht_card
+        omega
