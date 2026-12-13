@@ -7,7 +7,7 @@ The code is in **`Ramsey.lean`**. We are building on Mathlib's edge-labeling and
 
 ## 1. Mathematical context
 
-Let $K_m$ be a complete graph with its edges colored in red or blue. The **Ramsey number** $R(r,s)$ is the smallest $n$ such that, for all $m >= n$ and every such edge coloring contains:
+Let $K_m$ be a complete graph with its edges colored in red or blue. The **Ramsey number** $R(r,s)$ is the smallest $n$ such that every such edge coloring of $K_n$ contains:
 
 * a red clique on $r$ vertices (a red complete subgraph), or
 * a blue clique on $s$ vertices (a blue complete subgraph).
@@ -25,13 +25,12 @@ A few values are already known exactly: $R(1,s)=1$, $R(2,s)=s$, $R(3,3)=6$, $R(3
 
 ```lean
 def ramseyProperty (r s n : ℕ) : Prop :=
-  ∀ m ≥ n,
-    ∀ l : SimpleGraph.TopEdgeLabeling (Fin m) (Fin 2),
+    ∀ l : SimpleGraph.TopEdgeLabeling (Fin n) (Fin 2),
       ¬ (l.labelGraph 0).CliqueFree r
       ∨ ¬ (l.labelGraph 1).CliqueFree s
 ```
 
-`ramseyProperty r s n` says that: *every 2-coloring of every complete graph with $m \ge n$ vertices has a color-0 or a color-1 clique.*
+`ramseyProperty r s n` says that: *every 2-coloring of the complete graph with $n$ vertices has a color-0 clique of size r or a color-1 clique of size s.*
 
 ### `ramseyNumber`
 
@@ -41,20 +40,32 @@ noncomputable def ramseyNumber (r s : ℕ) : ℕ := by
   exact Nat.find (ramsey_exists r s)
 ```
 
-The Ramsey number is the smallest `n` that fulfills `ramseyProperty r s n`. This needs the lemma `ramsey_exists` (not yet implemented).
+The Ramsey number is the smallest `n` that fulfills `ramseyProperty r s n`. This needs the lemma `ramsey_exists`.
 
 ---
 
 ## 3. What we already implemented
 
-
 ### 3.1 General API
+#### 3.1.1 Helpers
 
 `ramsey_prop_inductivity`: if the `ramseyProperty` holds for $n$ than it holds for $m \ge n$ as well.
 
+`labelGraph_pullback_eq_comap`: a very technical helper lemma that says that restricting a coloring `l` along an embedding `f : Fin n ↪ Fin m` (`l.pullback f`) gives color-$k$ graphs that are identical to the ones of the original color-$k$ graph pulled back along `f`.
+
+`labelGraph_pullback_isContained`: aka a subgraph's color-$k$ graphs classes are contained in the original graphs color-$k$ graphs.
+
+`isNClique_map_of_pullback`: a subgraph's color clique is part of the original graph.
+
+#### 3.1.2 More important properties
+
+`ramsey_exists`: For all $r$ and $s$ there exists $n$ such that `ramseyProperty r s n` holds.
+
+`ramseyProperty_step`: if `ramseyProperty r (s+1) a` and `ramseyProperty (r+1) s b` hold and $a+b>0$, then `ramseyProperty (r+1) (s+1) (a+b)` holds. This is the classical bound $R(r,s) \le R(r-1,s)+R(r,s-1)$: pick a vertex $v$, split the remaining $a+b-1$ vertices by the color of their edge to $v$, one side has at least $a$ (resp. $b$) vertices, and a clique found there either already has the right size or can be extended by $v$
+
 `not_ramsey_prop_inductivity`: if the `ramseyProperty` is disproven for $n$ than it is also false for all $m \le n$
 
-`labelGraph_swap_zero`/`labelGraph_swap_one`: swaps the colors from `labelGraph 0`and `labelGraph 1`/`labelGraph 1`and `labelGraph 0` (used to show symmetry)
+`labelGraph_zero_eq_compl`: in a 2-coloring, `labelGraph 0` is the complement of `labelGraph 1` (used to show symmetry and in `ramseyProperty_step`)
 
 `ramseyProperty_symm`: lemma proving $R(s,r)=R(r,s)$
 
@@ -76,17 +87,7 @@ The Ramsey number is the smallest `n` that fulfills `ramseyProperty r s n`. This
 
 ## 4. Not yet implemented
 
-### 4.1 General
-
-`ramsey_exists`: For all $r$ and $s$ there exists $n$ such that $R(r,s)=n$
-
-`ramseyProperty_to_fin`: It is enough to check the `ramseyProperty` for the first $n$, since we can always check `ramseyProperty` on a subgraph of size $n$ within a larger graph
-
-`labelGraph_zero_eq_compl`: the colored subgraphs are complements
-
----
-
-### 4.2 Concrete Ramsey numbers and bounds
+### 4.1 Concrete Ramsey numbers and bounds
 
 `ramseyNumber_2`: $R(2,s)=s$ for all $s>0$. Lower bound: complete graph on $s-1$ vertices. Upper bound (not yet implemented)
 
