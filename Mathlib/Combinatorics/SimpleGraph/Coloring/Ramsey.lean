@@ -202,6 +202,23 @@ theorem ramseyNumber_1 {s : ℕ} (hs : 0 < s) : ramseyNumber 1 s = 1 := by
     simp only [Fin.isValue, SimpleGraph.cliqueFree_one, not_isEmpty_iff]
     exact ⟨0⟩
 
+theorem ramseyNumber_2 {s : ℕ} (hs: 0 < s) : ramseyNumber 2 s = s := by
+  apply ramseyNumber_is_first_ramseyProperty
+  · exact hs
+  · apply not_ramseyProperty_of_graph (⊤ : SimpleGraph (Fin (s-1)))
+    · simp only [compl_top, SimpleGraph.emptyGraph_eq_bot, SimpleGraph.cliqueFree_two]
+    · apply SimpleGraph.cliqueFree_of_card_lt
+      simpa only [Fintype.card_fin, tsub_lt_self_iff, Order.lt_one_iff, and_true]
+  · intro l
+    by_cases h : 0 < (SimpleGraph.EdgeLabeling.labelGraph l 0).edgeFinset.card
+    · left
+      simp [SimpleGraph.EdgeLabeling.labelGraph]
+      push Not
+      sorry
+    · right
+      simp only [Fin.isValue, Finset.card_pos, SimpleGraph.edgeFinset_nonempty, ne_eq, not_not] at h
+      sorry
+
 
 --decide can't solve this
 theorem ramseyNumber_3_3 : ramseyNumber 3 3 = 6 := by
@@ -212,6 +229,7 @@ theorem ramseyNumber_3_3 : ramseyNumber 3 3 = 6 := by
     · decide
     · decide
   · sorry
+
 
 
 
@@ -243,8 +261,8 @@ theorem ramseyNumber_3_5_ge_14 : ramseyNumber 3 5 ≥ 14 := by
   have h : ramseyNumber 3 5 < 14 := Nat.lt_of_not_le h
   have h1 : ¬ ramseyProperty 3 5 13 := by
     apply not_ramseyProperty_of_graph (SimpleGraph.circulantGraph ({1, 5} : Set (Fin 13)))ᶜ
-    · sorry
-    · sorry
+    · sorry --decide would work but times out
+    · sorry --decide would work but times out
   have h2 : ∀ n ≤ 13, ¬ ramseyProperty 3 5 n := by
     intro n hn
     apply not_ramsey_prop_inductivity 3 5 13
