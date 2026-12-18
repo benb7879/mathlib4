@@ -24,8 +24,6 @@ lemma labelGraph_pullback_eq_comap {n m : ℕ} (f : Fin n ↪ Fin m)
   exact ⟨fun ⟨hne, hk⟩ => ⟨f.injective.ne hne, hk⟩, fun ⟨hne, hk⟩ => ⟨ne_of_apply_ne f hne, hk⟩⟩
 
 open SimpleGraph in
-
-
 lemma labelGraph_pullback_isContained {n m : ℕ} (f : Fin n ↪ Fin m)
     (l : SimpleGraph.TopEdgeLabeling (Fin m) (Fin 2)) (k : Fin 2) :
     (l.pullback f).labelGraph k ⊑ l.labelGraph k :=
@@ -39,7 +37,8 @@ lemma isNClique_map_of_pullback {n m k : ℕ} (f : Fin n ↪ Fin m)
   ht.map.mono (SimpleGraph.map_le_iff_le_comap.2 (labelGraph_pullback_eq_comap f l c).le)
 
 
-theorem ramsey_prop_inductivity (r s n m : ℕ) (h : ramseyProperty r s n) (hm : n ≤ m) : ramseyProperty r s m := by
+theorem ramsey_prop_inductivity (r s n m : ℕ) (h : ramseyProperty r s n) (hm : n ≤ m) :
+    ramseyProperty r s m := by
   intro l
   rcases h (l.pullback (Fin.castLEEmb hm)) with h0 | h1
   · left
@@ -48,7 +47,8 @@ theorem ramsey_prop_inductivity (r s n m : ℕ) (h : ramseyProperty r s n) (hm :
     exact fun hfree => h1 (hfree.comap (labelGraph_pullback_isContained _ l 1))
 
 
-theorem not_ramsey_prop_inductivity (r s n m : ℕ) (h : ¬ ramseyProperty r s n) (hm : m ≤ n) : ¬ ramseyProperty r s m := by
+theorem not_ramsey_prop_inductivity (r s n m : ℕ) (h : ¬ ramseyProperty r s n) (hm : m ≤ n) :
+    ¬ ramseyProperty r s m := by
   by_contra hrm
   apply h
   apply ramsey_prop_inductivity r s m
@@ -64,7 +64,7 @@ lemma labelGraph_zero_eq_compl {m : ℕ}
 
 
 theorem ramseyProperty_step {r s a b : ℕ} (hab : 0 < a + b)
-    (ha : ramseyProperty r (s+1) a) (hb : ramseyProperty (r+1) s b) :
+    (ha : ramseyProperty r (s + 1) a) (hb : ramseyProperty (r + 1) s b) :
     ramseyProperty (r+1) (s+1) (a + b) := by
   classical
   intro l
@@ -183,7 +183,8 @@ theorem ramseyNumber_0 {s : ℕ} : ramseyNumber 0 s = 0 := by
   classical
   unfold ramseyNumber
   rw[Nat.find_eq_iff]
-  simp only [ramseyProperty, not_lt_zero, IsEmpty.forall_iff, implies_true, and_true, Fin.isValue, SimpleGraph.not_cliqueFree_zero, not_false_eq_true, true_or, implies_true]
+  simp only [ramseyProperty, not_lt_zero, IsEmpty.forall_iff, implies_true, and_true, Fin.isValue,
+    SimpleGraph.not_cliqueFree_zero, not_false_eq_true, true_or, implies_true]
 
 instance {α : Type*} {G : SimpleGraph α} [Fintype α] [DecidableEq α] [DecidableRel G.Adj]
      (n : ℕ) : Decidable (G.CliqueFree n) :=
@@ -202,7 +203,7 @@ theorem ramseyNumber_1 {s : ℕ} (hs : 0 < s) : ramseyNumber 1 s = 1 := by
     simp only [Fin.isValue, SimpleGraph.cliqueFree_one, not_isEmpty_iff]
     exact ⟨0⟩
 
-theorem ramseyNumber_2 {s : ℕ} (hs: 0 < s) : ramseyNumber 2 s = s := by
+theorem ramseyNumber_2 {s : ℕ} (hs : 0 < s) : ramseyNumber 2 s = s := by
   apply ramseyNumber_is_first_ramseyProperty
   · exact hs
   · apply not_ramseyProperty_of_graph (⊤ : SimpleGraph (Fin (s-1)))
@@ -212,12 +213,23 @@ theorem ramseyNumber_2 {s : ℕ} (hs: 0 < s) : ramseyNumber 2 s = s := by
   · intro l
     by_cases h : 0 < (SimpleGraph.EdgeLabeling.labelGraph l 0).edgeFinset.card
     · left
-      simp [SimpleGraph.EdgeLabeling.labelGraph]
-      push Not
-      sorry
+      rw [Finset.card_pos, SimpleGraph.edgeFinset_nonempty] at h
+      by_contra
+      rw [SimpleGraph.cliqueFree_two] at this
+      contradiction
     · right
-      simp only [Fin.isValue, Finset.card_pos, SimpleGraph.edgeFinset_nonempty, ne_eq, not_not] at h
-      sorry
+      rw [show
+          (SimpleGraph.EdgeLabeling.labelGraph l 1).CliqueFree s =
+            ∀ (t : Finset (Fin s)), ¬(SimpleGraph.EdgeLabeling.labelGraph l 1).IsNClique s t
+          from rfl]
+      push Not
+      apply Nat.eq_zero_of_not_pos at h
+      use ⊤
+      apply SimpleGraph.IsNClique.mk
+      · simpa only [Fin.isValue, Finset.top_eq_univ, Finset.coe_univ, SimpleGraph.isClique_univ,
+        ← compl_eq_bot, ← labelGraph_zero_eq_compl, ← SimpleGraph.edgeFinset_eq_empty, ←
+          Finset.card_eq_zero]
+      · simp only [Finset.top_eq_univ, Finset.card_univ, Fintype.card_fin]
 
 
 --decide can't solve this
