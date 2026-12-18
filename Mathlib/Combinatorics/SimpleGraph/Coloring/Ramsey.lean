@@ -137,7 +137,7 @@ noncomputable def ramseyNumber (r s : ℕ) : ℕ := by
   exact Nat.find (ramsey_exists r s)
 
 
-theorem ramseyProperty_symm (r s n : ℕ) :
+theorem ramseyProperty_symm {r s n : ℕ} :
     ramseyProperty r s n ↔ ramseyProperty s r n := by
   classical
   -- `(l.labelGraph 0).toTopEdgeLabeling` is `l` with the two colours swapped
@@ -151,7 +151,12 @@ theorem ramseyProperty_symm (r s n : ℕ) :
     exact Or.symm h'
   exact ⟨key r s, key s r⟩
 
-
+theorem get_ramseyProperty_from_ramseyNumber {r s n : ℕ} (h : ramseyNumber r s = n) :
+  ramseyProperty r s n := by
+  classical
+  unfold ramseyNumber at h
+  rw [Nat.find_eq_iff] at h
+  exact h.1
 
 theorem ramseyNumber_is_first_ramseyProperty {r s n : ℕ} (hn : 0 < n)
     (not_ramsey_prev : ¬ ramseyProperty r s (n - 1)) (ramsey_cur : ramseyProperty r s n) :
@@ -231,7 +236,6 @@ theorem ramseyNumber_2 {s : ℕ} (hs : 0 < s) : ramseyNumber 2 s = s := by
           Finset.card_eq_zero]
       · simp only [Finset.top_eq_univ, Finset.card_univ, Fintype.card_fin]
 
-
 --decide can't solve this
 theorem ramseyNumber_3_3 : ramseyNumber 3 3 = 6 := by
   apply ramseyNumber_is_first_ramseyProperty
@@ -240,10 +244,13 @@ theorem ramseyNumber_3_3 : ramseyNumber 3 3 = 6 := by
     apply not_ramseyProperty_of_graph (SimpleGraph.cycleGraph 5)
     · decide
     · decide
-  · sorry
-
-
-
+  · have h_2_3 : ramseyProperty 2 3 3 := by
+      apply get_ramseyProperty_from_ramseyNumber
+      apply ramseyNumber_2 ?_
+      exact Fin.pos'
+    have h_3_2 : ramseyProperty 3 2 3 := ramseyProperty_symm.mpr h_2_3
+    apply ramseyProperty_step ?_ h_2_3 h_3_2
+    exact Fin.pos'
 
 --decide can solve this boundary
 theorem ramseyNumber_3_4_ge_9 : ramseyNumber 3 4 ≥ 9 := by
